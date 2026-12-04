@@ -287,6 +287,7 @@ function wireUiEvents() {
   els.detailHeadlineToggle.addEventListener("click", toggleDetailHeadline);
   els.sheetBackdrop.addEventListener("click", closeMobileWorkspace);
   els.readerBackButton.addEventListener("click", closeReaderView);
+  els.readerBody.addEventListener("scroll", syncReaderTocActive, { passive: true });
   els.sourceChoiceBackdrop.addEventListener("click", () => closeSourceChoiceSheet());
   els.settingsButton.addEventListener("click", openSettings);
   els.settingsCloseButton.addEventListener("click", closeSettings);
@@ -1408,7 +1409,86 @@ function renderReaderMarkdown(markdown, extractedAt, article) {
     readingArticle.appendChild(footer);
   }
   els.readerBody.appendChild(readingArticle);
+  els.readerBody.appendChild(createReaderAside(article, tldrLines, content));
   els.readerBody.scrollTop = 0;
+  syncReaderTocActive();
+}
+
+// 右の欄は 1024px 以上だけ表示する(styles.css)。スマホは要約が本文の上にある今のまま
+function createReaderAside(article, tldrLines, content) {
+  const aside = document.createElement("aside");
+  aside.className = "reader-aside";
+  aside.setAttribute("aria-label", "要約と目次");
+  if (tldrLines.length) {
+    const summary = document.createElement("section");
+    summary.className = "reader-aside-section";
+    const title = document.createElement("h3");
+    title.textContent = "3行要約";
+    const list = document.createElement("ul");
+    list.className = "reader-aside-summary";
+    tldrLines.forEach((line) => {
+      const item = document.createElement("li");
+      item.textContent = line;
+      list.appendChild(item);
+    });
+    summary.append(title, list);
+    aside.appendChild(summary);
+  }
+  const headings = [...content.querySelectorAll("h2, h3, h4")];
+  if (headings.length) {
+    const toc = document.createElement("nav");
+    toc.className = "reader-aside-section reader-toc";
+    toc.setAttribute("aria-label", "目次");
+    const title = document.createElement("h3");
+    title.textContent = "目次";
+    toc.appendChild(title);
+    headings.forEach((heading, index) => {
+      heading.id = `reader-heading-${index}`;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `reader-toc-item is-level-${heading.tagName.toLowerCase()}`;
+      button.dataset.target = heading.id;
+      button.textContent = heading.textContent;
+      button.addEventListener("click", () => heading.scrollIntoView({ block: "start" }));
+      toc.appendChild(button);
+    });
+    aside.appendChild(toc);
+  }
+  if (article) {
+    const formats = document.createElement("section");
+    formats.className = "reader-aside-section";
+    const title = document.createElement("h3");
+    title.textContent = "同じ記事を別の形で";
+    formats.appendChild(title);
+    ["slides", "video"].forEach((type) => {
+      const artifact = article[type];
+      const ready = artifact.status === "completed" && Boolean(artifact.url);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "reader-format";
+      button.disabled = !ready;
+      button.innerHTML = `
+        <span class="reader-format-title">${type === "slides" ? "スライド" : "動画"}</span>
+        <span class="artifact-status is-${escapeHtml(artifact.status)}">${escapeHtml(statusLabel(artifact.status))}</span>
+      `;
+      button.addEventListener("click", () => switchViewerMode(type));
+      formats.appendChild(button);
+    });
+    aside.appendChild(formats);
+  }
+  return aside;
+}
+
+function syncReaderTocActive() {
+  const items = els.readerBody.querySelectorAll(".reader-toc-item");
+  if (!items.length) return;
+  const top = els.readerBody.getBoundingClientRect().top + 96;
+  let activeId = items[0].dataset.target;
+  items.forEach((item) => {
+    const heading = document.getElementById(item.dataset.target);
+    if (heading && heading.getBoundingClientRect().top <= top) activeId = item.dataset.target;
+  });
+  items.forEach((item) => item.classList.toggle("is-active", item.dataset.target === activeId));
 }
 
 // 表示するのは 1024px 以上だけ(styles.css)。スマホの詳細シートは今のまま

@@ -62,6 +62,32 @@ test("Readerを閉じるとパーマリンクを解除して記事詳細へ戻�
   await expect(page).not.toHaveURL(/reader=/);
 });
 
+test("PC幅の本文は右に要約・目次・別の形式を出す", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openReaderFixture(page);
+
+  const aside = page.locator(".reader-aside");
+  await expect(aside).toBeVisible();
+  await expect(aside.locator(".reader-aside-summary li")).toHaveCount(3);
+  await expect(aside.locator(".reader-toc-item")).toHaveText(["最初の章"]);
+  await expect(aside.locator(".reader-toc-item.is-active")).toHaveCount(1);
+  await expect(aside.locator(".reader-format")).toHaveCount(2);
+  await expect(aside.locator(".reader-format").first()).toBeDisabled();
+  // 見出しは本文より大きい
+  const sizes = await page.evaluate(() => ({
+    heading: parseFloat(getComputedStyle(document.querySelector(".reader-content h2")).fontSize),
+    body: parseFloat(getComputedStyle(document.querySelector(".reader-content p")).fontSize)
+  }));
+  expect(sizes.heading).toBeGreaterThan(sizes.body);
+});
+
+test("スマホ幅の本文には右の欄を出さない", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReaderFixture(page);
+  await expect(page.locator(".reader-summary")).toBeVisible();
+  await expect(page.locator(".reader-aside")).toBeHidden();
+});
+
 test("スマホ幅ではReaderの戻るボタンで記事詳細へ戻る", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openReaderFixture(page);

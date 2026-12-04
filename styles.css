@@ -4124,3 +4124,130 @@ body.is-bundle-selecting {
     padding: 10px 24px;
   }
 }
+/* 段階5: 形式ごとの PC 画面。ここで足す部品はスマホ・タブレットでは出さない */
+.reader-aside {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  body.desktop-viewer-open .reader-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+    background: #fbfbf8;
+    line-height: 2;
+  }
+
+  body.desktop-viewer-open .reader-article {
+    width: min(100%, 680px);
+    padding: 40px 32px 80px;
+  }
+
+  /* 見出しが本文より小さく見えていたので、本文の文字サイズを基準に大きくする */
+  body.desktop-viewer-open .reader-content h2 {
+    font-size: 1.45em;
+    line-height: 1.5;
+  }
+
+  body.desktop-viewer-open .reader-content h3 {
+    font-size: 1.2em;
+    line-height: 1.5;
+  }
+
+  body.desktop-viewer-open .reader-content h4 {
+    font-size: 1.05em;
+    line-height: 1.5;
+  }
+
+  body.desktop-viewer-open .reader-aside {
+    position: sticky;
+    top: 0;
+    display: grid;
+    align-content: start;
+    gap: 28px;
+    min-height: calc(100svh - 110px);
+    padding: 32px 24px;
+    border-left: 1px solid var(--line);
+    color: inherit;
+    font-family: system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .reader-aside-section h3 {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .reader-aside-summary {
+    margin: 0;
+    padding-left: 1.2em;
+  }
+
+  .reader-aside-summary li {
+    margin-bottom: 6px;
+  }
+
+  .reader-toc {
+    display: grid;
+    gap: 2px;
+  }
+
+  .reader-toc-item {
+    display: block;
+    width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .reader-toc-item:hover {
+    color: var(--ink);
+  }
+
+  .reader-toc-item.is-level-h3 {
+    padding-left: 22px;
+  }
+
+  .reader-toc-item.is-level-h4 {
+    padding-left: 34px;
+  }
+
+  .reader-toc-item.is-active {
+    background: var(--tint-good);
+    color: var(--primary-action);
+    font-weight: 700;
+  }
+
+  .reader-format {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .reader-format:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .reader-format-title {
+    font-weight: 700;
+  }
+}
