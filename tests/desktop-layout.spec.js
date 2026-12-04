@@ -55,15 +55,16 @@ const FIREBASE_STUB = `
   })();
 `;
 
-async function open(page, { shelf, width = 1440, height = 900 } = {}) {
+async function open(page, { shelf, width = 1440, height = 900, articles = ARTICLES } = {}) {
   await page.setViewportSize({ width, height });
   await page.addInitScript(({ articles, shelf }) => {
     window.MULTIMODAL_VIEWER_TEST_FIXTURE = { isEditor: false, articles };
     if (shelf) window.localStorage.setItem("viewer.shelf", shelf);
-  }, { articles: ARTICLES, shelf });
+  }, { articles, shelf });
   await page.route("https://www.gstatic.com/firebasejs/**", (route) =>
     route.fulfill({ contentType: "text/javascript", body: FIREBASE_STUB }));
   await page.route("https://docs.google.com/**", (route) => route.abort());
+  await page.route("https://drive.google.com/**", (route) => route.abort());
   await page.goto("/");
 }
 
@@ -224,4 +225,53 @@ test("PC幅で本文を開いたままタブを選ぶと、一覧に戻って切
   await expect(page.locator("#readerViewer")).toBeHidden();
   await expect(page.locator(".library-pane")).toBeVisible();
   await expect(page.locator("#detailTitle")).toHaveText("スライドを作った記事");
+});
+const video = (fileId) => ({ status: "completed", url: `https://drive.google.com/file/d/${fileId}/view`, fileId, updatedAt: "2026-11-21T09:00:00+09:00" });
+const WITH_VIDEOS = {
+  ...ARTICLES,
+  url_generated: { ...ARTICLES.url_generated, video: video("aaa") },
+  url_other: { ...ARTICLES.url_other, video: video("bbb") }
+};
+
+test("PC幅の動画は作業欄に埋め込み、次の記事の動画へ進める", async ({ page }) => {
+  await open(page, { articles: WITH_VIDEOS });
+  await page.locator(".destination", { hasText: "60秒解説動画" }).click();
+  const viewer = page.locator("#videoViewer");
+  await expect(viewer).toBeVisible();
+  await expect(page.locator("#workspacePane #videoViewer")).toHaveCount(1);
+  await expect(page.locator("#videoViewerBackdrop")).toBeHidden();
+  await expect(page.locator(".library-pane")).toBeHidden();
+  const header = page.locator("#viewerHeader");
+  await expect(header.locator('[aria-current="page"]')).toHaveText("動画");
+  await expect(page.locator("#videoFrame")).toHaveAttribute("src", /\/d\/aaa\/preview/);
+
+  await page.locator("#nextVideoButton").click();
+  await expect(header.locator(".viewer-header-title")).toHaveText("量子アニーリングの実証");
+  await expect(page.locator("#videoFrame")).toHaveAttribute("src", /\/d\/bbb\/preview/);
+  await expect(page.locator("#nextVideoButton")).toBeHidden();
+
+  // 本文の無い記事なのでスライドへ切り替えられないが、一覧へは戻れる
+  await header.locator(".viewer-header-back").click();
+  await expect(viewer).toBeHidden();
+  await expect(page.locator("#detailTitle")).toHaveText("量子アニーリングの実証");
+  await expect(page.locator("body > #videoViewer")).toHaveCount(1);
+});
+
+test("PC幅の動画からスライドへ切り替えると動画を止める", async ({ page }) => {
+  await open(page, { articles: WITH_VIDEOS });
+  await page.locator(".destination", { hasText: "60秒解説動画" }).click();
+  await page.locator('#viewerHeader [data-mode="slides"]').click();
+  await expect(page.locator("#slidesViewer")).toBeVisible();
+  await expect(page.locator("#videoViewer")).toBeHidden();
+  await expect(page.locator("#videoFrame")).toHaveAttribute("src", "about:blank");
+});
+
+test("スマホ幅の動画は今までどおり重ねて表示する", async ({ page }) => {
+  await open(page, { articles: WITH_VIDEOS, width: 390, height: 844 });
+  await page.locator(".article-row").first().click();
+  await page.locator(".destination", { hasText: "60秒解説動画" }).click();
+  await expect(page.locator("#videoViewer")).toBeVisible();
+  await expect(page.locator("#videoViewerBackdrop")).toBeVisible();
+  await expect(page.locator("body > #videoViewer")).toHaveCount(1);
+  await expect(page.locator("#nextVideoButton")).toBeHidden();
 });

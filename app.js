@@ -183,6 +183,7 @@ const els = {
   videoViewerTitle: document.getElementById("videoViewerTitle"),
   videoPlaybackNotice: document.getElementById("videoPlaybackNotice"),
   videoFrameWrap: document.getElementById("videoFrameWrap"),
+  nextVideoButton: document.getElementById("nextVideoButton"),
   videoFrame: document.getElementById("videoFrame"),
   openVideoExternal: document.getElementById("openVideoExternal"),
   slidesTitle: document.getElementById("slidesTitle"),
@@ -302,6 +303,7 @@ function wireUiEvents() {
   els.detailOperationBackdrop.addEventListener("click", () => closeOperationPanel());
   els.backToDetailButton.addEventListener("click", returnFromSlidesViewer);
   els.videoViewerCloseButton.addEventListener("click", closeVideoViewer);
+  els.nextVideoButton.addEventListener("click", openNextArticleVideo);
   els.videoViewerBackdrop.addEventListener("click", closeVideoViewer);
   els.fullscreenButton.addEventListener("click", toggleViewerFullscreen);
   els.notesToggleButton.addEventListener("click", () => toggleSlideNotes());
@@ -1776,18 +1778,73 @@ function openVideoViewer(article) {
     els.videoFrame.src = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`;
     els.videoPlaybackNotice.textContent = "動画が表示されない場合は「Google Driveで開く」から再生してください。";
   }
-  els.videoViewerBackdrop.hidden = false;
+  const inline = isDesktopLayout();
+  if (inline) showVideoInWorkspace(article);
+  els.nextVideoButton.hidden = !inline || !findNextVideoArticle(article);
+  els.videoViewerBackdrop.hidden = inline;
   els.videoViewer.hidden = false;
   syncChromeState();
 }
 
-function closeVideoViewer() {
+// PC では重ねて出さず、一覧を畳んだ作業欄に埋め込む。スマホ・タブレットは今の重ねる表示のまま
+function showVideoInWorkspace(article) {
+  state.selectedId = article.articleId;
+  exitViewerFullscreen();
+  document.body.classList.remove("slides-viewer-open");
+  if (!els.readerViewer.hidden) {
+    els.readerViewer.hidden = true;
+    clearReaderQueryParam();
+  }
+  els.slidesViewer.hidden = true;
+  els.detailPanel.hidden = true;
+  els.emptyWorkspace.hidden = true;
+  els.workspacePane.appendChild(els.videoViewer);
+  els.videoViewer.classList.add("is-inline");
+  els.videoViewer.setAttribute("aria-modal", "false");
+}
+
+function isVideoInWorkspace() {
+  return !els.videoViewer.hidden && els.videoViewer.classList.contains("is-inline");
+}
+
+function hideVideoViewer() {
   els.videoFrame.src = "about:blank";
   els.videoFrameWrap.hidden = false;
   els.videoPlaybackNotice.hidden = true;
   els.videoViewer.hidden = true;
   els.videoViewerBackdrop.hidden = true;
+  els.nextVideoButton.hidden = true;
+  if (els.videoViewer.classList.contains("is-inline")) {
+    els.videoViewer.classList.remove("is-inline");
+    els.videoViewer.setAttribute("aria-modal", "true");
+    els.videoViewerBackdrop.after(els.videoViewer);
+  }
+}
+
+function closeVideoViewer() {
+  const wasInline = isVideoInWorkspace();
+  hideVideoViewer();
+  if (wasInline) {
+    showDetail(getSelectedArticle(), { keepSheet: true });
+    return;
+  }
   syncChromeState();
+}
+
+function hasPlayableVideo(article) {
+  return article.video.status === "completed" && Boolean(article.video.url);
+}
+
+function findNextVideoArticle(article) {
+  const visible = getFilteredArticles();
+  const index = visible.findIndex((item) => item.articleId === article.articleId);
+  return visible.slice(index + 1).find(hasPlayableVideo) || null;
+}
+
+function openNextArticleVideo() {
+  const current = getSelectedArticle();
+  const next = current && findNextVideoArticle(current);
+  if (next) openVideoViewer(next);
 }
 
 function openArtifactUrlPanel(article, artifactType, options = {}) {
@@ -2869,6 +2926,7 @@ function markFullscreenUnavailable() {
 }
 
 function handleViewportChange() {
+  if (isVideoInWorkspace() && !isDesktopLayout()) closeVideoViewer();
   updateViewerViewportHeight();
   applyAutoImmersiveMode();
   if (document.body.classList.contains("sheet-open")) {
@@ -3055,7 +3113,7 @@ function restoreRailCollapsed() {
 }
 
 function isViewerContextOpen() {
-  return !els.readerViewer.hidden || !els.slidesViewer.hidden;
+  return !els.readerViewer.hidden || !els.slidesViewer.hidden || isVideoInWorkspace();
 }
 
 // 本文・スライドを開いている間は、PC では一覧を畳んでヘッダーで形式を切り替える(見た目は styles.css)
@@ -3074,7 +3132,7 @@ function syncViewerHeader() {
   const context = index >= 0 ? `${shelfLabel} ・ ${index + 1} / ${visible.length}` : shelfLabel;
   const isTextSource = ["text", "bundle", "research"].includes(article.source.kind);
   const completed = (type) => article[type].status === "completed" && Boolean(article[type].url);
-  const current = !els.readerViewer.hidden ? "reader" : "slides";
+  const current = !els.readerViewer.hidden ? "reader" : isVideoInWorkspace() ? "video" : "slides";
   const modes = [
     { id: "overview", label: "概要", enabled: true },
     { id: "reader", label: "本文", enabled: isTextSource || state.articleSourceExists[article.articleId] === true },
@@ -3091,7 +3149,8 @@ function syncViewerHeader() {
 }
 
 function returnToOverview() {
-  if (!els.readerViewer.hidden) closeReaderView();
+  if (isVideoInWorkspace()) closeVideoViewer();
+  else if (!els.readerViewer.hidden) closeReaderView();
   else if (!els.slidesViewer.hidden) returnFromSlidesViewer();
 }
 
@@ -3106,6 +3165,7 @@ function switchViewerMode(mode) {
     openVideoViewer(article);
     return;
   }
+  if (isVideoInWorkspace()) hideVideoViewer();
   if (mode === "reader") {
     exitViewerFullscreen();
     document.body.classList.remove("slides-viewer-open");

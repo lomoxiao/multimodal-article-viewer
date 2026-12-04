@@ -4433,3 +4433,58 @@ body.is-bundle-selecting {
     overflow: visible;
   }
 }
+
+@media (min-width: 1024px) {
+  /* 動画: 一覧を畳んだ作業欄に埋め込む。戻るとタイトルは上のヘッダーにある */
+  .video-viewer.is-inline {
+    position: static;
+    z-index: auto;
+    inset: auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 32px;
+    border: 0;
+    border-radius: 0;
+    background: #11181a;
+    box-shadow: none;
+  }
+
+  .video-viewer.is-inline #videoViewerCloseButton,
+  .video-viewer.is-inline #videoViewerTitle {
+    display: none;
+  }
+
+  .video-viewer.is-inline .video-viewer-head {
+    order: 2;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    width: min(100%, 1100px);
+    margin: 0 auto;
+  }
+
+  .video-viewer.is-inline .viewer-pill {
+    min-height: 40px;
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    box-shadow: none;
+    font-size: 14px;
+  }
+
+  .video-viewer.is-inline .video-playback-notice {
+    order: 3;
+    width: min(100%, 1100px);
+    margin: 0 auto;
+    font-size: 13px;
+  }
+
+  .video-viewer.is-inline .video-frame-wrap {
+    order: 1;
+    flex: none;
+    width: min(100%, 1100px, calc((100svh - 260px) * 16 / 9));
+    max-height: none;
+    margin: 0 auto;
+    border-radius: 12px;
+  }
+}
