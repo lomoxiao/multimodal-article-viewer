@@ -4488,3 +4488,44 @@ body.is-bundle-selecting {
     border-radius: 12px;
   }
 }
+
+.destination-steps {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  /* 漫画: 生成中は 4 工程のどこにいるかを出す */
+  .destination-steps {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: manga-step;
+  }
+
+  .destination-steps li {
+    counter-increment: manga-step;
+    padding-top: 6px;
+    border-top: 3px solid var(--line);
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .destination-steps li::before {
+    content: counter(manga-step) ". ";
+  }
+
+  .destination-steps li.is-done {
+    border-top-color: var(--primary-action);
+  }
+
+  .destination-steps li.is-current {
+    border-top-color: var(--primary-action);
+    color: var(--primary-action);
+    font-weight: 700;
+  }
+}

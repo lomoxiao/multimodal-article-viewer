@@ -1597,7 +1597,34 @@ function renderViewArtifactDestination(article, artifactType) {
   if (artifactType === "video" && completed) {
     item.action = () => isIphoneOrIpod() ? openVideoInDriveApp(article) : openVideoViewer(article);
   }
-  return createDestinationButton(item);
+  const control = createDestinationButton(item);
+  if (artifactType === "manga" && artifact.status === "processing") {
+    control.appendChild(createMangaStepper(artifact.stage));
+  }
+  return control;
+}
+
+const MANGA_STEPS = [
+  { stage: "drive_registration", label: "Drive登録" },
+  { stage: "source_registration", label: "ソース登録" },
+  { stage: "deck_generation", label: "デッキ生成" },
+  { stage: "url_retrieval", label: "URL取得" }
+];
+
+// 工程の段階表示は 1024px 以上だけ(styles.css)。スマホは今の「生成中」表示のまま
+function createMangaStepper(stage) {
+  const currentIndex = MANGA_STEPS.findIndex((step) => step.stage === stage);
+  const list = document.createElement("ol");
+  list.className = "destination-steps";
+  list.setAttribute("aria-label", "漫画の生成工程");
+  MANGA_STEPS.forEach((step, index) => {
+    const item = document.createElement("li");
+    item.className = index < currentIndex ? "is-done" : index === currentIndex ? "is-current" : "";
+    if (index === currentIndex) item.setAttribute("aria-current", "step");
+    item.textContent = step.label;
+    list.appendChild(item);
+  });
+  return list;
 }
 
 function renderEditableArtifactDestination(article, artifactType) {

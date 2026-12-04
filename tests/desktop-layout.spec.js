@@ -275,3 +275,19 @@ test("スマホ幅の動画は今までどおり重ねて表示する", async ({
   await expect(page.locator("body > #videoViewer")).toHaveCount(1);
   await expect(page.locator("#nextVideoButton")).toBeHidden();
 });
+
+test("PC幅の漫画は生成中の工程を段階で出し、スマホ幅では出さない", async ({ page }) => {
+  const articles = {
+    ...ARTICLES,
+    url_generated: { ...ARTICLES.url_generated, manga: { status: "processing", stage: "deck_generation", updatedAt: "2026-11-21T09:00:00+09:00" } }
+  };
+  await open(page, { articles });
+  const steps = page.locator(".destination-steps li");
+  await expect(steps).toHaveCount(4);
+  await expect(page.locator(".destination-steps")).toBeVisible();
+  await expect(page.locator('.destination-steps [aria-current="step"]')).toHaveText("デッキ生成");
+  await expect(page.locator(".destination-steps li.is-done")).toHaveCount(2);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".destination-steps")).toBeHidden();
+});
