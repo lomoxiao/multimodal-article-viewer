@@ -126,10 +126,19 @@ test("PC幅ではタブが左のレールに縦に並び、レールは畳める
   await expect(page.locator("#railToggleButton")).toHaveAttribute("aria-expanded", "false");
 });
 
-test("PC幅のレールから生成依頼を開ける", async ({ page }) => {
+test("PC幅の生成依頼は画面中央のダイアログで開き、Escで閉じる", async ({ page }) => {
   await open(page);
   await page.locator("#railGenerationButton").click();
-  await expect(page.locator("#generationPanel")).toBeVisible();
+  const panel = page.locator("#generationPanel");
+  await expect(panel).toBeVisible();
+  await page.waitForTimeout(250);
+  const box = await panel.boundingBox();
+  // 画面下に貼り付かず、左右と上下の余白がほぼ等しい
+  expect(Math.abs(box.x - (1440 - box.x - box.width))).toBeLessThan(2);
+  expect(Math.abs(box.y - (900 - box.y - box.height))).toBeLessThan(2);
+  expect(box.width).toBeLessThanOrEqual(640);
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
 });
 
 test("PC幅の詳細に3行要約を出し、スマホ幅では出さない", async ({ page }) => {

@@ -3919,3 +3919,67 @@ body.is-bundle-selecting {
     left: var(--rail-w);
   }
 }
+/* --- PC版：生成依頼・設定・深掘りの依頼・元記事の2択は、下から出すシートではなく画面中央のダイアログにする --- */
+@media (min-width: 1024px) {
+  .generation-panel {
+    inset: 0;
+    width: min(640px, calc(100vw - 64px));
+    height: fit-content;
+    max-height: min(820px, calc(100svh - 64px));
+    margin: auto;
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    animation: desktop-dialog-in 160ms ease-out;
+  }
+
+  #settingsPanel {
+    width: min(560px, calc(100vw - 64px));
+  }
+
+  .generation-head {
+    padding: 20px 24px 14px;
+  }
+
+  .generation-body {
+    padding: 18px 24px;
+  }
+
+  .generation-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 14px 24px;
+  }
+
+  .generation-submit {
+    width: auto;
+    min-width: 200px;
+    padding: 0 24px;
+    border-radius: 999px;
+  }
+
+  .source-choice-sheet,
+  .research-ask-sheet {
+    top: 0;
+    bottom: 0;
+    height: fit-content;
+    margin: auto;
+    animation: desktop-dialog-in 160ms ease-out;
+  }
+
+  .research-ask-sheet {
+    padding: 22px 24px 18px;
+  }
+}
+
+@keyframes desktop-dialog-in {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .generation-panel,
+  .source-choice-sheet,
+  .research-ask-sheet {
+    animation: none;
+  }
+}
