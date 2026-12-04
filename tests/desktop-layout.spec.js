@@ -55,12 +55,12 @@ const FIREBASE_STUB = `
   })();
 `;
 
-async function open(page, { shelf, width = 1440, height = 900, articles = ARTICLES } = {}) {
+async function open(page, { shelf, width = 1440, height = 900, articles = ARTICLES, articleAudio } = {}) {
   await page.setViewportSize({ width, height });
-  await page.addInitScript(({ articles, shelf }) => {
-    window.MULTIMODAL_VIEWER_TEST_FIXTURE = { isEditor: false, articles };
+  await page.addInitScript(({ articles, shelf, articleAudio }) => {
+    window.MULTIMODAL_VIEWER_TEST_FIXTURE = { isEditor: false, articles, articleAudio };
     if (shelf) window.localStorage.setItem("viewer.shelf", shelf);
-  }, { articles, shelf });
+  }, { articles, shelf, articleAudio });
   await page.route("https://www.gstatic.com/firebasejs/**", (route) =>
     route.fulfill({ contentType: "text/javascript", body: FIREBASE_STUB }));
   await page.route("https://docs.google.com/**", (route) => route.abort());
@@ -290,4 +290,26 @@ test("PC幅の漫画は生成中の工程を段階で出し、スマホ幅では
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator(".destination-steps")).toBeHidden();
+});
+
+test("PC幅の音声バーは詳細欄の幅で、詳細欄の下端と重ならない", async ({ page }) => {
+  const articles = {
+    ...ARTICLES,
+    txt_digest: { ...ARTICLES.txt_digest, audio: { status: "completed", durationSec: 185, sizeBytes: 700000, updatedAt: "2026-11-23T06:30:00+09:00" } }
+  };
+  await open(page, { shelf: "subscription", articles, articleAudio: { txt_digest: { mimeType: "audio/mp4", base64: "AAAA" } } });
+  await page.locator(".audio-destination").click();
+  const bar = page.locator(".audio-player-bar");
+  await expect(bar).toBeVisible();
+  const barBox = await bar.boundingBox();
+  const list = await page.locator(".library-pane").boundingBox();
+  const detail = await page.locator("#detailPanel").boundingBox();
+  expect(barBox.x).toBeGreaterThanOrEqual(list.x + list.width - 1);
+  expect(barBox.height).toBeLessThanOrEqual(64);
+  expect(detail.y + detail.height).toBeLessThanOrEqual(barBox.y + 1);
+
+  await page.locator(".audio-player-close").click();
+  await expect(bar).toBeHidden();
+  const restored = await page.locator("#detailPanel").boundingBox();
+  expect(restored.y + restored.height).toBeGreaterThan(890);
 });

@@ -4529,3 +4529,54 @@ body.is-bundle-selecting {
     font-weight: 700;
   }
 }
+
+@media (min-width: 1024px) {
+  /* 音声: 再生バーは詳細欄の幅で 1 行にし、開いている間は詳細欄の下を空けて重ならないようにする */
+  .audio-player-bar {
+    --audio-bar-h: 60px;
+    left: calc(var(--rail-w) + clamp(320px, 30vw, 400px));
+    grid-template-columns: minmax(120px, 280px) minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 16px;
+    height: var(--audio-bar-h);
+    padding: 0 24px;
+    box-shadow: none;
+  }
+
+  body.desktop-viewer-open .audio-player-bar {
+    left: var(--rail-w);
+  }
+
+  .audio-player-head {
+    display: contents;
+  }
+
+  .audio-player-title {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .audio-player-audio,
+  .audio-player-message {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .audio-player-audio {
+    height: 40px;
+  }
+
+  .audio-player-speed {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .audio-player-close {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  body:has(.audio-player-bar:not([hidden])) .workspace-pane {
+    padding-bottom: 60px;
+  }
+}
