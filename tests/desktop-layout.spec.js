@@ -177,6 +177,35 @@ test("PC幅でスライドを開くと一覧を畳み、ヘッダーから一覧
   await expect(header).toBeHidden();
 });
 
+test("PC幅のスライドは左にページ一覧、スライドの下にノートを出し、ノートを隠せる", async ({ page }) => {
+  await open(page);
+  await page.locator(".destination", { hasText: "Google Slides" }).click();
+  await expect(page.locator("#slidesViewer")).toBeVisible();
+  const thumbs = await page.locator("#thumbnailStrip").boundingBox();
+  const slide = await page.locator("#slideFrame").boundingBox();
+  const notes = await page.locator(".speaker-notes").boundingBox();
+  expect(thumbs.x + thumbs.width).toBeLessThanOrEqual(slide.x);
+  expect(notes.y).toBeGreaterThan(slide.y + slide.height);
+  await expect(page.locator("#openSlidesExternal .slides-external-long")).toBeVisible();
+
+  await page.locator("#notesToggleButton").click();
+  await expect(page.locator(".speaker-notes")).toBeHidden();
+  await expect(page.locator("#notesToggleButton")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#notesToggleButton").click();
+  await expect(page.locator(".speaker-notes")).toBeVisible();
+});
+
+test("スマホ幅のスライドにはPC用のボタンを出さない", async ({ page }) => {
+  await open(page, { width: 390, height: 844 });
+  await page.locator(".article-row").first().click();
+  await page.locator(".destination", { hasText: "Google Slides" }).click();
+  await expect(page.locator("#slidesViewer")).toBeVisible();
+  await expect(page.locator("#notesToggleButton")).toBeHidden();
+  await expect(page.locator(".slides-key-hint")).toBeHidden();
+  await expect(page.locator("#openSlidesExternal .slides-external-short")).toBeVisible();
+  await expect(page.locator("#openSlidesExternal .slides-external-long")).toBeHidden();
+});
+
 test("PC幅で本文を開いたままタブを選ぶと、一覧に戻って切り替わる", async ({ page }) => {
   await open(page, { shelf: "subscription" });
   await page.locator(".destination", { hasText: "元記事" }).click();

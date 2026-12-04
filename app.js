@@ -187,6 +187,7 @@ const els = {
   openVideoExternal: document.getElementById("openVideoExternal"),
   slidesTitle: document.getElementById("slidesTitle"),
   openSlidesExternal: document.getElementById("openSlidesExternal"),
+  notesToggleButton: document.getElementById("notesToggleButton"),
   fullscreenButton: document.getElementById("fullscreenButton"),
   slideFrame: document.getElementById("slideFrame"),
   slideCounter: document.getElementById("slideCounter"),
@@ -303,6 +304,7 @@ function wireUiEvents() {
   els.videoViewerCloseButton.addEventListener("click", closeVideoViewer);
   els.videoViewerBackdrop.addEventListener("click", closeVideoViewer);
   els.fullscreenButton.addEventListener("click", toggleViewerFullscreen);
+  els.notesToggleButton.addEventListener("click", () => toggleSlideNotes());
   els.prevSlideButton.addEventListener("click", () => setSlideIndex(state.currentSlideIndex - 1));
   els.nextSlideButton.addEventListener("click", () => setSlideIndex(state.currentSlideIndex + 1));
   els.slidesViewer.addEventListener("touchstart", handleViewerTouchStart, { passive: true });
@@ -2703,6 +2705,13 @@ function markPagesLoadFailed(startIndex, count) {
       state.viewerPages[index].speakerNote = "ページを読み込めなかったため、speaker notesを表示できません。";
     }
   }
+}
+
+// ノートを隠すボタンは 1024px 以上だけ表示する(styles.css)
+function toggleSlideNotes(hidden = !document.body.classList.contains("slides-notes-hidden")) {
+  document.body.classList.toggle("slides-notes-hidden", hidden);
+  els.notesToggleButton.textContent = hidden ? "ノートを出す" : "ノートを隠す";
+  els.notesToggleButton.setAttribute("aria-pressed", hidden ? "true" : "false");
 }
 
 function getSpeakerNoteText(page) {

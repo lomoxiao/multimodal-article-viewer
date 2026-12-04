@@ -4251,3 +4251,185 @@ body.is-bundle-selecting {
     font-weight: 700;
   }
 }
+
+.slides-key-hint,
+.slides-notes-toggle,
+.slides-external-long {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .slides-external-short {
+    display: none;
+  }
+
+  .slides-external-long,
+  .slides-notes-toggle {
+    display: inline;
+  }
+
+  .slides-notes-toggle {
+    display: inline-grid;
+  }
+
+  /* 表示中のスライドのノート指定より必ず優先させる */
+  body.slides-notes-hidden .speaker-notes {
+    display: none !important;
+  }
+
+  /* スライド: 左にページ一覧、中央にスライド・操作・ノートを縦に並べる */
+  body.desktop-viewer-open:not(.viewer-immersive) .slides-viewer {
+    grid-template-columns: 156px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "thumbs stage"
+      "thumbs head"
+      "thumbs notes";
+    align-content: start;
+    gap: 0;
+    padding: 0;
+    overflow-y: auto;
+    background: #eef1ec;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .slides-layout,
+  body.desktop-viewer-open:not(.viewer-immersive) .stage-wrap {
+    display: contents;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .slide-stage {
+    grid-area: stage;
+    justify-self: center;
+    width: min(100%, 1032px);
+    padding: 24px 0 0;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .slides-head {
+    grid-area: head;
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(calc(100% - 48px), 880px);
+    padding: 14px 0;
+    text-align: left;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .slides-head > div:not(.slides-head-actions) {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 16px;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .slides-head p {
+    margin: 0;
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+  .slides-key-hint {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .slides-key-hint {
+    display: inline;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .slides-head .viewer-pill {
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    box-shadow: none;
+    font-size: 13px;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .speaker-notes {
+    grid-area: notes;
+    justify-self: center;
+    display: block;
+    width: min(calc(100% - 48px), 880px);
+    margin-bottom: 32px;
+    padding: 18px 22px;
+    background: var(--panel);
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .speaker-notes h3 {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .speaker-notes p {
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.9;
+    overflow: visible;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .thumbnail-strip {
+    grid-area: thumbs;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    flex-direction: column;
+    gap: 10px;
+    max-height: calc(100svh - 66px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 16px 14px;
+    border-right: 1px solid var(--line);
+    background: #f7f8f5;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .thumbnail-button {
+    flex: 0 0 auto;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    box-shadow: none;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .thumbnail-button.is-active {
+    border-color: var(--primary-action);
+  }
+
+  /* 全画面(PC): スライドを中央に、ノートはその下の帯にする */
+  body.viewer-immersive .slides-viewer {
+    background: #0d1314;
+  }
+
+  body.viewer-immersive .slides-layout {
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 16px;
+    padding: 24px 0 96px;
+  }
+
+  body.viewer-immersive .slide-stage {
+    place-items: center;
+  }
+
+  body.viewer-immersive .slide-frame {
+    width: min(calc(100vw - 80px), 1067px, calc((100svh - 330px) * 16 / 9));
+    height: auto;
+    max-height: 600px;
+    aspect-ratio: 16 / 9;
+  }
+
+  body.viewer-immersive .speaker-notes {
+    justify-self: center;
+    width: min(1067px, calc(100% - 80px));
+    max-height: 30vh;
+    overflow-y: auto;
+    padding: 16px 20px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  body.viewer-immersive .speaker-notes p {
+    font-size: 15px;
+    line-height: 1.8;
+    overflow: visible;
+  }
+}
