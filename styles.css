@@ -4580,3 +4580,33 @@ body.is-bundle-selecting {
     padding-bottom: 60px;
   }
 }
+
+/* 段階6: キーボード操作の案内は PC 幅だけ */
+.list-key-hint {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .list-key-hint {
+    display: block;
+    margin: 0;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .list-key-hint kbd,
+  .slides-key-hint kbd {
+    display: inline-block;
+    min-width: 18px;
+    margin-right: 2px;
+    padding: 0 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--panel);
+    color: var(--ink);
+    font: 11px/16px ui-monospace, monospace;
+    text-align: center;
+  }
+}

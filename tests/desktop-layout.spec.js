@@ -40,12 +40,13 @@ const FIREBASE_STUB = `
   (function(){
     if (window.firebase) return;
     function snap(v){ return { val: function(){ return v; }, exists: function(){ return v !== null; } }; }
-    function ref(){ return {
+    window.__writes = [];
+    function ref(path){ return {
       once: function(){ return Promise.resolve(snap(null)); },
       on: function(){}, off: function(){},
-      set: function(){ return Promise.resolve(); },
+      set: function(value){ window.__writes.push([path, value && value.state]); return Promise.resolve(); },
       update: function(){ return Promise.resolve(); },
-      remove: function(){ return Promise.resolve(); }
+      remove: function(){ window.__writes.push([path, null]); return Promise.resolve(); }
     }; }
     window.firebase = {
       initializeApp: function(){}, apps: [{}],
@@ -312,4 +313,85 @@ test("PC幅の音声バーは詳細欄の幅で、詳細欄の下端と重なら
   await expect(bar).toBeHidden();
   const restored = await page.locator("#detailPanel").boundingBox();
   expect(restored.y + restored.height).toBeGreaterThan(890);
+});
+
+test("PC幅のキーボード: J/K で記事を移り、/ で検索欄、E・L で既読・あとで", async ({ page }) => {
+  await open(page);
+  await expect(page.locator(".list-key-hint")).toBeVisible();
+  await expect(page.locator("#detailTitle")).toHaveText("スライドを作った記事");
+  await page.locator("body").press("j");
+  await expect(page.locator("#detailTitle")).toHaveText("量子アニーリングの実証");
+  await page.keyboard.press("j");
+  await expect(page.locator("#detailTitle")).toHaveText("量子アニーリングの実証");
+  await page.keyboard.press("k");
+  await expect(page.locator("#detailTitle")).toHaveText("スライドを作った記事");
+
+  await page.evaluate(() => { window.__writes.length = 0; });
+  await page.keyboard.press("l");
+  await page.keyboard.press("e");
+  const writes = await page.evaluate(() => window.__writes);
+  expect(writes).toEqual([["/readState/u/url_generated", "later"], ["/readState/u/url_generated", "read"]]);
+
+  await page.keyboard.press("/");
+  await expect(page.locator("#listSearchInput")).toBeFocused();
+  // 入力中の文字はショートカットにしない
+  await page.keyboard.type("jk");
+  await expect(page.locator("#listSearchInput")).toHaveValue("jk");
+  await expect(page.locator("#detailTitle")).toHaveText("スライドを作った記事");
+});
+
+test("PC幅のキーボード: スライドで N はノート、F は全画面、Esc で戻る", async ({ page }) => {
+  await open(page);
+  await page.locator(".destination", { hasText: "Google Slides" }).click();
+  await expect(page.locator("#slidesViewer")).toBeVisible();
+  await page.locator("#slidesViewer").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("n");
+  await expect(page.locator(".speaker-notes")).toBeHidden();
+  await page.keyboard.press("n");
+  await expect(page.locator(".speaker-notes")).toBeVisible();
+  await page.keyboard.press("f");
+  await expect(page.locator("body")).toHaveClass(/viewer-immersive/);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("body")).not.toHaveClass(/viewer-immersive/);
+  // 開いている間は J/K で記事を移らない
+  await page.keyboard.press("j");
+  await expect(page.locator("#viewerHeader .viewer-header-title")).toHaveText("スライドを作った記事");
+});
+
+test("PC幅のキーボード: 生成依頼を開いている間はショートカットを使わない", async ({ page }) => {
+  await open(page);
+  await page.locator("#railGenerationButton").click();
+  await expect(page.locator("#generationPanel")).toBeVisible();
+  await page.locator("#generationPanel").press("j");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#detailTitle")).toHaveText("スライドを作った記事");
+});
+
+test("スマホ幅ではキーボード操作と案内を出さない", async ({ page }) => {
+  await open(page, { width: 390, height: 844 });
+  await expect(page.locator(".list-key-hint")).toBeHidden();
+  await page.keyboard.press("/");
+  await expect(page.locator("#listSearchInput")).not.toBeFocused();
+});
+
+test("PC幅のキーボード: 音声バーを開いているとき Space で再生・一時停止", async ({ page }) => {
+  const articles = {
+    ...ARTICLES,
+    txt_digest: { ...ARTICLES.txt_digest, audio: { status: "completed", durationSec: 185, sizeBytes: 700000, updatedAt: "2026-11-23T06:30:00+09:00" } }
+  };
+  await open(page, { shelf: "subscription", articles, articleAudio: { txt_digest: { mimeType: "audio/mp4", base64: "AAAA" } } });
+  await page.evaluate(() => {
+    window.__media = [];
+    let paused = true;
+    Object.defineProperty(HTMLMediaElement.prototype, "paused", { configurable: true, get: () => paused });
+    HTMLMediaElement.prototype.play = function () { paused = false; window.__media.push("play"); return Promise.resolve(); };
+    HTMLMediaElement.prototype.pause = function () { paused = true; window.__media.push("pause"); };
+  });
+  await page.locator(".audio-destination").click();
+  await expect(page.locator(".audio-player-audio")).toHaveAttribute("src", /^blob:/);
+  await page.locator("#detailTitle").click();
+  await page.evaluate(() => { window.__media.length = 0; });
+  await page.keyboard.press(" ");
+  await page.keyboard.press(" ");
+  expect(await page.evaluate(() => window.__media)).toEqual(["pause", "play"]);
 });

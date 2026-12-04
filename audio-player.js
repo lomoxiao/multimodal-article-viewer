@@ -168,5 +168,13 @@
     container.appendChild(row);
   }
 
-  window.ArticleAudioPlayer = { appendDestination, open, close: closePlayer };
+  /** 再生バーを開いていて音声が読み込めていれば、再生と一時停止を切り替えて true を返す。 */
+  function togglePlayback() {
+    if (!state.bar || state.bar.hidden || !state.objectUrl) return false;
+    if (state.audio.paused) state.audio.play().catch(() => {});
+    else state.audio.pause();
+    return true;
+  }
+
+  window.ArticleAudioPlayer = { appendDestination, open, close: closePlayer, togglePlayback };
 })();

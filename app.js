@@ -364,6 +364,7 @@ function wireUiEvents() {
       closeVideoViewer();
       return;
     }
+    if (handleDesktopShortcut(event)) return;
     if (els.slidesViewer.hidden) return;
     if (event.key === "ArrowRight") setSlideIndex(state.currentSlideIndex + 1);
     if (event.key === "ArrowLeft") setSlideIndex(state.currentSlideIndex - 1);
@@ -3137,6 +3138,71 @@ function restoreRailCollapsed() {
     stored = null;
   }
   setRailCollapsed(stored === "1", { store: false });
+}
+
+function isEditableTarget(target) {
+  if (!(target instanceof Element)) return false;
+  return Boolean(target.closest("input, textarea, select, [contenteditable=''], [contenteditable='true']"));
+}
+
+function isDesktopModalOpen() {
+  return state.generationPanel.open || state.settingsOpen || state.isFilterPanelOpen ||
+    !els.detailOperationPanel.hidden ||
+    Boolean(document.querySelector('[aria-modal="true"]:not([hidden])'));
+}
+
+// PC のキーボード操作。処理したら true を返す。入力中・ダイアログ表示中・修飾キー付きは何もしない
+function handleDesktopShortcut(event) {
+  if (!isDesktopLayout() || event.defaultPrevented || event.isComposing) return false;
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  if (isEditableTarget(event.target) || isDesktopModalOpen()) return false;
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  const viewerOpen = isViewerContextOpen();
+  const slidesOpen = !els.slidesViewer.hidden;
+  const article = getSelectedArticle();
+
+  if (key === "/" && !viewerOpen) {
+    event.preventDefault();
+    els.listSearchInput.focus();
+    els.listSearchInput.select();
+    return true;
+  }
+  if ((key === "j" || key === "k") && !viewerOpen) {
+    moveSelection(key === "j" ? 1 : -1);
+    return true;
+  }
+  if ((key === "e" || key === "l") && article) {
+    const value = key === "e" ? "read" : "later";
+    markReadState(article.articleId, readStateOf(article.articleId) === value ? null : value);
+    return true;
+  }
+  if (key === "f" && slidesOpen) {
+    toggleViewerFullscreen();
+    return true;
+  }
+  if (key === "n" && slidesOpen) {
+    toggleSlideNotes();
+    wakeViewerControls();
+    return true;
+  }
+  if (key === " " && !(event.target instanceof Element && event.target.closest("button, a"))) {
+    if (window.ArticleAudioPlayer?.togglePlayback()) {
+      event.preventDefault();
+      return true;
+    }
+  }
+  return false;
+}
+
+function moveSelection(step) {
+  const visible = getFilteredArticles();
+  if (!visible.length) return;
+  const index = visible.findIndex((item) => item.articleId === state.selectedId);
+  const next = visible[Math.max(0, Math.min(visible.length - 1, index + step))];
+  if (!next || next.articleId === state.selectedId) return;
+  selectArticle(next.articleId);
+  els.articleList.querySelector(`[data-article-id="${CSS.escape(next.articleId)}"]`)
+    ?.scrollIntoView({ block: "nearest" });
 }
 
 function isViewerContextOpen() {
