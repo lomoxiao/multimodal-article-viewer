@@ -3494,3 +3494,428 @@ body.is-bundle-selecting {
     display: none;
   }
 }
+
+/* --- PC版(1024px 以上)。左のレール・一覧・詳細の3列。これより狭い幅には効かせない --- */
+.desktop-rail,
+.list-title,
+.list-search,
+.detail-summary {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  body {
+    --rail-w: 220px;
+    padding-left: var(--rail-w);
+  }
+
+  body.rail-collapsed {
+    --rail-w: 68px;
+  }
+
+  /* タブはレールの中にあるので、下に固定する部品をずらす高さは 0 */
+  body.has-shelf-nav.shelf-nav-in-rail {
+    --shelf-nav-h: 0px;
+  }
+
+  .desktop-rail {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 9; /* 生成依頼・設定などの重ねる画面(13〜)より下 */
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: var(--rail-w);
+    padding: 18px 12px 16px;
+    border-right: 1px solid var(--line);
+    background: var(--panel-soft);
+  }
+
+  .desktop-rail-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 4px 0 14px 10px;
+  }
+
+  .desktop-rail-brand {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .desktop-rail-brand span {
+    display: block;
+    color: var(--ink);
+    font-size: 16px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .desktop-rail-toggle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    color: #3b463f;
+    cursor: pointer;
+  }
+
+  .desktop-rail-generate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    margin-bottom: 14px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--primary-action);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .desktop-rail-generate:hover {
+    background: var(--primary-action-hover);
+  }
+
+  .desktop-rail-shelves {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .desktop-rail .shelf-nav {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: auto !important;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+
+  .desktop-rail .shelf-nav-button,
+  .desktop-rail-settings {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: #56625a;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .desktop-rail-settings {
+    display: flex;
+    align-items: center;
+  }
+
+  .desktop-rail .shelf-nav-button:hover,
+  .desktop-rail-settings:hover {
+    background: rgba(255, 255, 255, 0.6);
+  }
+
+  .desktop-rail .shelf-nav-button.is-active {
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+
+  .desktop-rail .shelf-nav-button svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .desktop-rail .shelf-nav-label {
+    font-size: 14px;
+  }
+
+  .desktop-rail .shelf-nav-badge {
+    position: static;
+    margin-left: auto;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    line-height: 20px;
+  }
+
+  /* 畳んだレールはアイコンだけ */
+  body.rail-collapsed .desktop-rail {
+    align-items: center;
+    padding: 16px 10px;
+  }
+
+  body.rail-collapsed .desktop-rail-head {
+    padding: 0 0 8px;
+  }
+
+  body.rail-collapsed .desktop-rail-brand,
+  body.rail-collapsed .desktop-rail-label,
+  body.rail-collapsed .desktop-rail .shelf-nav-label {
+    display: none;
+  }
+
+  body.rail-collapsed .desktop-rail-toggle svg {
+    transform: scaleX(-1);
+  }
+
+  body.rail-collapsed .desktop-rail-generate {
+    width: 44px;
+  }
+
+  body.rail-collapsed .desktop-rail .shelf-nav-button,
+  body.rail-collapsed .desktop-rail-settings {
+    position: relative;
+    justify-content: center;
+    width: 48px;
+    padding: 0;
+  }
+
+  body.rail-collapsed .desktop-rail .shelf-nav-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 16px;
+  }
+
+  /* 一覧の列 */
+  .app-shell {
+    grid-template-columns: clamp(320px, 30vw, 400px) minmax(0, 1fr);
+    height: 100vh;
+    height: 100svh;
+    min-height: 0;
+  }
+
+  .library-pane,
+  body.has-shelf-nav .library-pane {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 0;
+    min-height: 0;
+    padding: 0;
+    border-right: 1px solid var(--line);
+  }
+
+  .app-header {
+    padding: 16px 16px 0;
+  }
+
+  .app-header-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .app-header .eyebrow,
+  #settingsButton {
+    display: none;
+  }
+
+  .list-title {
+    display: block;
+    font-size: 18px;
+    line-height: 1.4;
+  }
+
+  .toolbar {
+    position: static;
+    gap: 10px;
+    padding: 10px 16px 12px;
+    border-bottom: 1px solid var(--hairline);
+    background: none;
+    backdrop-filter: none;
+  }
+
+  .list-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--muted);
+  }
+
+  .list-search:focus-within {
+    border-color: var(--primary-action);
+  }
+
+  .list-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+  /* 高さの決まった grid の中では overflow: hidden の行が縮むので、行の高さは中身に合わせて固定する */
+  .article-list {
+    grid-auto-rows: max-content;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 12px 24px;
+  }
+
+  .article-row.is-selected {
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--primary-action);
+  }
+
+  /* 検索欄を常に出しているので、浮いているボタンと下の検索バーは使わない */
+  .floating-actions,
+  .bottom-search-bar {
+    display: none !important;
+  }
+
+  /* 詳細の列 */
+  .workspace-pane {
+    height: 100vh;
+    height: 100svh;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--panel);
+  }
+
+  .detail-panel {
+    --detail-gutter: max(40px, calc((100% - 880px) / 2));
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .detail-head {
+    padding: 28px var(--detail-gutter) 12px;
+  }
+
+  .detail-panel h2 {
+    font-size: 26px;
+    line-height: 1.4;
+  }
+
+  .detail-meta {
+    font-size: 13px;
+  }
+
+  .detail-body {
+    padding: 0 var(--detail-gutter) 24px;
+  }
+
+  .detail-body::after {
+    display: none;
+  }
+
+  .detail-headline {
+    font-size: 15px;
+    line-height: 1.8;
+  }
+
+  .detail-summary {
+    display: block;
+    margin: 20px 0 8px;
+    padding: 16px 20px;
+    border-radius: 12px;
+    background: var(--panel-soft);
+  }
+
+  .detail-summary[hidden] {
+    display: none;
+  }
+
+  .detail-summary h3 {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .detail-summary ul {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 15px;
+    line-height: 1.9;
+  }
+
+  .detail-kicker {
+    margin: 24px 0 10px;
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+
+  .destination-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    overflow: visible;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .destination-grid > :not(.destination) {
+    grid-column: 1 / -1;
+  }
+
+  .destination,
+  .destination + .destination {
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+  }
+
+  a.destination:hover,
+  button.destination:hover {
+    border-color: #b9c4b6;
+  }
+
+  /* 既読・あとでは右下にまとめる(主ボタンが一番右) */
+  .detail-triage {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+    padding: 12px var(--detail-gutter);
+  }
+
+  .triage-button {
+    flex: 0 0 auto;
+    height: 40px;
+    padding: 0 20px;
+  }
+
+  .triage-fab-slot {
+    display: none;
+  }
+
+  .audio-player-bar,
+  .bundle-select-bar {
+    left: var(--rail-w);
+  }
+}

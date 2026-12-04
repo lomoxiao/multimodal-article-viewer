@@ -95,18 +95,51 @@ test("自動で選んだだけの記事は既読にしない", async ({ page }) 
   await expect(page.locator('nav.shelf-nav [data-shelf="subscription"] .shelf-nav-badge')).toHaveText("1");
 });
 
-test("PC幅でも検索を開いて一覧を絞り込める", async ({ page }) => {
+test("PC幅では一覧の上の検索欄で絞り込める", async ({ page }) => {
   await open(page);
-  await expect(page.locator("#searchFab")).toBeVisible();
-  await page.locator("#searchFab").click();
-  await expect(page.locator("#bottomSearchBar")).toBeVisible();
-
-  // 検索バーは一覧の列の下に収まり、右の詳細を覆わない
-  const pane = await page.locator(".library-pane").boundingBox();
-  const bar = await page.locator("#bottomSearchBar").boundingBox();
-  expect(bar.x + bar.width).toBeLessThanOrEqual(pane.x + pane.width + 1);
-
-  await page.locator("#searchInput").fill("量子");
+  // 浮いている＋・検索ボタンは出さない
+  await expect(page.locator("#floatingActions")).toBeHidden();
+  await page.locator("#listSearchInput").fill("量子");
   await expect(page.locator(".article-row")).toHaveCount(1);
   await expect(page.locator(".article-row")).toContainText("量子アニーリングの実証");
+  await page.locator("#listSearchInput").fill("");
+  await expect(page.locator(".article-row")).toHaveCount(2);
+});
+
+test("PC幅ではタブが左のレールに縦に並び、レールは畳める", async ({ page }) => {
+  await open(page);
+  const rail = page.locator("#desktopRail");
+  await expect(rail.locator("nav.shelf-nav .shelf-nav-button")).toHaveCount(4);
+  await expect(page.locator("#listTitle")).toHaveText("記事一覧");
+  await rail.locator('[data-shelf="inbox"]').click();
+  await expect(page.locator("#listTitle")).toHaveText("受信箱");
+
+  const wide = await rail.boundingBox();
+  await page.locator("#railToggleButton").click();
+  await expect(page.locator("#railToggleButton")).toHaveAttribute("aria-expanded", "false");
+  const narrow = await rail.boundingBox();
+  expect(narrow.width).toBeLessThan(wide.width);
+  await expect(rail.locator(".shelf-nav-label").first()).toBeHidden();
+
+  // 畳んだ状態は開き直しても保たれる
+  await page.reload();
+  await expect(page.locator("#railToggleButton")).toHaveAttribute("aria-expanded", "false");
+});
+
+test("PC幅のレールから生成依頼を開ける", async ({ page }) => {
+  await open(page);
+  await page.locator("#railGenerationButton").click();
+  await expect(page.locator("#generationPanel")).toBeVisible();
+});
+
+test("PC幅の詳細に3行要約を出し、スマホ幅では出さない", async ({ page }) => {
+  await open(page, { shelf: "inbox" });
+  await expect(page.locator("#detailSummary li")).toHaveCount(3);
+  await expect(page.locator("#detailSummary")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("#detailSummary")).toBeHidden();
+  await expect(page.locator("#desktopRail")).toBeHidden();
+  // スマホ幅に戻すと、タブは画面下に戻る
+  const nav = await page.locator("nav.shelf-nav").boundingBox();
+  expect(nav.y + nav.height).toBeGreaterThan(800);
 });

@@ -139,7 +139,14 @@ const els = {
   articleCount: document.getElementById("articleCount"),
   articleList: document.getElementById("articleList"),
   searchInput: document.getElementById("searchInput"),
-  segments: Array.from(document.querySelectorAll(".segment[data-kind]")),
+  listSearchInput: document.getElementById("listSearchInput"),
+  listTitle: document.getElementById("listTitle"),
+  railToggleButton: document.getElementById("railToggleButton"),
+  railGenerationButton: document.getElementById("railGenerationButton"),
+  railSettingsButton: document.getElementById("railSettingsButton"),
+  detailSummary: document.getElementById("detailSummary"),
+  detailSummaryList: document.getElementById("detailSummaryList"),
+  segments:Array.from(document.querySelectorAll(".segment[data-kind]")),
   readSegments: Array.from(document.querySelectorAll(".segment[data-read-filter]")),
   filterToggleButton: document.getElementById("filterToggleButton"),
   filterCountBadge: document.getElementById("filterCountBadge"),
@@ -233,11 +240,18 @@ const els = {
 };
 
 function wireUiEvents() {
-  els.searchInput.addEventListener("input", (event) => {
-    state.query = event.target.value.trim().toLowerCase();
-    state.openSwipeArticleId = null;
-    renderList();
+  [els.searchInput, els.listSearchInput].forEach((input) => {
+    input.addEventListener("input", (event) => {
+      state.query = event.target.value.trim().toLowerCase();
+      state.openSwipeArticleId = null;
+      const other = input === els.searchInput ? els.listSearchInput : els.searchInput;
+      other.value = event.target.value;
+      renderList();
+    });
   });
+  els.railGenerationButton.addEventListener("click", () => openGenerationPanel());
+  els.railSettingsButton.addEventListener("click", openSettings);
+  els.railToggleButton.addEventListener("click", () => setRailCollapsed(!document.body.classList.contains("rail-collapsed")));
   window.addEventListener("scroll", () => closeOpenSwipeRow(), { passive: true });
   els.bottomSearchBar.addEventListener("submit", (event) => event.preventDefault());
   els.searchFab.addEventListener("click", openSearchBar);
@@ -1045,6 +1059,7 @@ function renderDetailContent(article) {
   els.detailMeta.textContent = `${sourceLabel(article.source.kind)} · ${formatDate(article.updatedAt)} · ${article.articleId}`;
   els.detailTitle.textContent = article.title;
   els.detailHeadline.textContent = article.source.headline;
+  renderDetailSummary(article);
   renderTriageBar(article);
   els.editModeControl.hidden = !state.isEditor;
   els.editModeToggle.checked = state.isEditor && state.detailMode === "edit";
@@ -1393,6 +1408,21 @@ function renderReaderMarkdown(markdown, extractedAt, article) {
   }
   els.readerBody.appendChild(readingArticle);
   els.readerBody.scrollTop = 0;
+}
+
+// 表示するのは 1024px 以上だけ(styles.css)。スマホの詳細シートは今のまま
+function renderDetailSummary(article) {
+  const lines = String(article?.tldr || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim().replace(/^[-*・•]\s*/, ""))
+    .filter(Boolean)
+    .slice(0, 3);
+  els.detailSummaryList.replaceChildren(...lines.map((line) => {
+    const item = document.createElement("li");
+    item.textContent = line;
+    return item;
+  }));
+  els.detailSummary.hidden = !lines.length;
 }
 
 function renderTriageBar(article) {
@@ -2072,6 +2102,7 @@ function closeSearchBar(options = {}) {
 function clearSearchQuery() {
   state.query = "";
   els.searchInput.value = "";
+  els.listSearchInput.value = "";
   renderList();
   if (state.isSearchOpen) {
     window.requestAnimationFrame(() => els.searchInput.focus());
@@ -2904,6 +2935,41 @@ function isTabletLayout() {
   return window.matchMedia("(min-width: 768px)").matches;
 }
 
+function isDesktopLayout() {
+  return window.matchMedia("(min-width: 1024px)").matches;
+}
+
+const RAIL_COLLAPSED_KEY = "viewer.railCollapsed";
+
+function setRailCollapsed(collapsed, options = {}) {
+  document.body.classList.toggle("rail-collapsed", collapsed);
+  els.railToggleButton.setAttribute("aria-expanded", String(!collapsed));
+  els.railToggleButton.setAttribute("aria-label", collapsed ? "メニューを開く" : "メニューを閉じる");
+  if (options.store === false) return;
+  try {
+    window.localStorage.setItem(RAIL_COLLAPSED_KEY, collapsed ? "1" : "0");
+  } catch {
+    // 保存できなくても開閉自体は動く
+  }
+}
+
+function restoreRailCollapsed() {
+  let stored = null;
+  try {
+    stored = window.localStorage.getItem(RAIL_COLLAPSED_KEY);
+  } catch {
+    stored = null;
+  }
+  setRailCollapsed(stored === "1", { store: false });
+}
+
+function syncListTitle() {
+  if (!window.ShelfNav) return;
+  const current = window.ShelfNav.current();
+  const shelf = window.ShelfNav.shelves().find((item) => item.id === current);
+  els.listTitle.textContent = shelf ? shelf.label : "";
+}
+
 function sourceChip(kind) {
   return `<span class="chip is-${escapeHtml(kind)}">${sourceLabel(kind)}</span>`;
 }
@@ -3068,6 +3134,7 @@ function showAuthGate(message) {
   els.authGate.hidden = false;
   els.signOutButton.hidden = true;
   els.settingsButton.hidden = true;
+  els.railSettingsButton.hidden = true;
   if (message) {
     els.authError.textContent = message;
     els.authError.hidden = false;
@@ -3080,6 +3147,7 @@ function hideAuthGate() {
   els.authError.hidden = true;
   els.signOutButton.hidden = false;
   els.settingsButton.hidden = false;
+  els.railSettingsButton.hidden = false;
 }
 
 function openSettings() {
@@ -3100,7 +3168,7 @@ function closeSettings() {
   document.body.classList.remove("settings-open");
   syncChromeState();
   stopSessionStatusSubscription();
-  els.settingsButton.focus();
+  (isDesktopLayout() ? els.railSettingsButton : els.settingsButton).focus();
 }
 
 function startSessionStatusSubscription() {
@@ -3344,12 +3412,16 @@ if (window.ShelfNav) {
   window.ShelfNav.init({
     onChange: () => {
       state.openSwipeArticleId = null;
+      syncListTitle();
       renderFilterChips();
       renderList();
+      els.articleList.scrollTop = 0;
       syncDetailToShelf();
     }
   });
   // 起動時の一覧はタブの部品より先に描かれているので、件数とタブの絞り込みを反映し直す
+  syncListTitle();
   renderFilterChips();
   renderList();
 }
+restoreRailCollapsed();

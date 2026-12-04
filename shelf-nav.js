@@ -88,10 +88,22 @@
     window.scrollTo(0, 0);
   }
 
-  // 768px 以上では、一覧の列の幅に合わせる(右の詳細の列には被せない)
+  // 1024px 以上は左のレールに縦に並べ、それより狭いときは画面下に固定する
+  function placeNav() {
+    if (!state.nav) return;
+    const slot = document.getElementById("railShelfSlot");
+    const inRail = Boolean(slot) && window.matchMedia("(min-width: 1024px)").matches;
+    const parent = inRail ? slot : document.body;
+    if (state.nav.parentNode !== parent) parent.appendChild(state.nav);
+    document.body.classList.add("has-shelf-nav");
+    document.body.classList.toggle("shelf-nav-in-rail", inRail);
+    syncWidth();
+  }
+
+  // 768〜1023px では、一覧の列の幅に合わせる(右の詳細の列には被せない)
   function syncWidth() {
     if (!state.nav) return;
-    if (window.matchMedia("(min-width: 768px)").matches && state.pane) {
+    if (window.matchMedia("(min-width: 768px) and (max-width: 1023px)").matches && state.pane) {
       const rect = state.pane.getBoundingClientRect();
       state.nav.style.left = `${Math.max(0, rect.left)}px`;
       state.nav.style.width = `${rect.width}px`;
@@ -124,13 +136,11 @@
       state.buttons[shelf.id] = button;
       state.badges[shelf.id] = badge;
     });
-    document.body.appendChild(nav);
-    document.body.classList.add("has-shelf-nav");
     state.nav = nav;
     state.pane = document.querySelector(".library-pane");
+    placeNav();
     syncButtons();
-    syncWidth();
-    window.addEventListener("resize", syncWidth);
+    window.addEventListener("resize", placeNav);
   }
 
   function formatCount(count) {

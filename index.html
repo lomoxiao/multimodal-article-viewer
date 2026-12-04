@@ -8,11 +8,30 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <aside id="desktopRail" class="desktop-rail" aria-label="メニュー">
+    <div class="desktop-rail-head">
+      <p class="desktop-rail-brand">Multimodal<span>Article Viewer</span></p>
+      <button id="railToggleButton" class="desktop-rail-toggle" type="button" aria-label="メニューを閉じる" aria-expanded="true">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-6 6 6 6M11 6l-6 6 6 6"/></svg>
+      </button>
+    </div>
+    <button id="railGenerationButton" class="desktop-rail-generate" type="button" aria-label="生成依頼を開く">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <span class="desktop-rail-label">生成依頼</span>
+    </button>
+    <div id="railShelfSlot" class="desktop-rail-shelves"></div>
+    <button id="railSettingsButton" class="desktop-rail-settings" type="button" aria-label="設定を開く" hidden>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <span class="desktop-rail-label">設定</span>
+    </button>
+  </aside>
+
   <main class="app-shell">
     <section class="library-pane" aria-labelledby="appTitle">
       <header class="app-header">
-        <div>
+        <div class="app-header-title">
           <p id="appTitle" class="eyebrow">Multimodal Article Viewer</p>
+          <h1 id="listTitle" class="list-title"></h1>
         </div>
         <div class="app-header-actions">
           <span id="articleCount" class="count-pill" aria-live="polite"></span>
@@ -21,6 +40,10 @@
       </header>
 
       <div class="toolbar" aria-label="記事フィルター">
+        <label class="list-search" for="listSearchInput">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="listSearchInput" type="search" autocomplete="off" placeholder="タイトル・ヘッドラインで検索" aria-label="記事を検索">
+        </label>
         <div class="filter-bar">
           <button id="filterToggleButton" class="filter-toggle" type="button" aria-expanded="false" aria-controls="filterPanel">
             絞り込み<span id="filterCountBadge" class="filter-count-badge" hidden></span>
@@ -73,6 +96,10 @@
         <div class="detail-body">
           <p id="detailHeadline" class="detail-headline"></p>
           <button id="detailHeadlineToggle" class="detail-headline-toggle" type="button" hidden>続きを読む</button>
+          <section id="detailSummary" class="detail-summary" aria-label="3行要約" hidden>
+            <h3>3行要約</h3>
+            <ul id="detailSummaryList"></ul>
+          </section>
           <p id="detailActionsKicker" class="detail-kicker"></p>
           <div id="detailActions" class="destination-grid"></div>
         </div>
