@@ -201,6 +201,7 @@ test("音声付きのまとめは、詳細から音声プレーヤーを開け�
 });
 
 test("保存期間を過ぎた音声は押せない表示になる", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("viewer.shelf", "subscription"));
   await openFixture(page, {
     articleId: "txt_old",
     title: "今日のまとめ 10/20",

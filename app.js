@@ -477,7 +477,7 @@ function applyArticlesSnapshot(value) {
 
   if (!articles.some((article) => article.articleId === previousSelectedId)) {
     resetDetailEditing();
-    state.selectedId = articles[0]?.articleId || null;
+    state.selectedId = getFilteredArticles()[0]?.articleId || null;
   }
 
   renderList();
@@ -848,7 +848,25 @@ function selectArticle(articleId, options = {}) {
 
 function getSelectedArticle() {
   const activeArticles = articles.filter((article) => !state.pendingDeletedIds.has(article.articleId));
-  return activeArticles.find((article) => article.articleId === state.selectedId) || activeArticles[0];
+  return activeArticles.find((article) => article.articleId === state.selectedId) || getFilteredArticles()[0];
+}
+
+// 768px 以上は詳細が常に見えているので、タブを切り替えたら詳細もそのタブの記事にそろえる。
+// 自動で選んだだけでは既読にしない
+function syncDetailToShelf() {
+  if (!isTabletLayout() || !els.slidesViewer.hidden || !els.readerViewer.hidden) return;
+  const visible = getFilteredArticles();
+  if (visible.some((article) => article.articleId === state.selectedId)) return;
+  resetDetailEditing();
+  state.selectedId = visible[0]?.articleId || null;
+  renderList();
+  if (!visible.length) {
+    els.detailPanel.hidden = true;
+    els.emptyWorkspace.hidden = false;
+    syncChromeState();
+    return;
+  }
+  showDetail(visible[0], { openSheet: false });
 }
 
 function attachSwipeHandlers(shell, row, articleId) {
@@ -2067,8 +2085,10 @@ function isDetailContextOpen() {
   );
 }
 
+// 768px 以上は詳細が常に開いているので、詳細の有無では検索を止めない
 function isListSearchAvailable() {
-  return !state.generationPanel.open && els.slidesViewer.hidden && els.readerViewer.hidden && els.videoViewer.hidden && !isDetailContextOpen();
+  return !state.generationPanel.open && els.slidesViewer.hidden && els.readerViewer.hidden && els.videoViewer.hidden &&
+    (isTabletLayout() || !isDetailContextOpen());
 }
 
 const GENERATION_TEXT_MAX_LENGTH = 100000;
@@ -2352,6 +2372,20 @@ function syncGenerationSubmitting() {
   els.generationSubmitButton.textContent = submitting ? "送信中..." : "生成を依頼";
 }
 
+// 768px 以上は検索バーを一覧の列の下に置き、右の詳細の操作ボタンを覆わない
+function alignSearchBarToList() {
+  const bar = els.bottomSearchBar;
+  const pane = document.querySelector(".library-pane");
+  if (bar.hidden || !pane || !isTabletLayout()) {
+    bar.style.left = "";
+    bar.style.width = "";
+    return;
+  }
+  const rect = pane.getBoundingClientRect();
+  bar.style.left = `${Math.max(0, rect.left)}px`;
+  bar.style.width = `${rect.width}px`;
+}
+
 function syncChromeState() {
   const slidesOpen = !els.slidesViewer.hidden;
   const readerOpen = !els.readerViewer.hidden;
@@ -2369,6 +2403,7 @@ function syncChromeState() {
   els.generationFab.hidden = !showGenerationFab;
   els.searchFab.hidden = !showSearchFab;
   els.bottomSearchBar.hidden = !state.isSearchOpen || !searchAvailable;
+  alignSearchBarToList();
   els.generationPanel.hidden = !generationOpen;
   els.generationBackdrop.hidden = !generationOpen;
   document.body.classList.toggle("search-bar-open", state.isSearchOpen && searchAvailable);
@@ -3311,6 +3346,7 @@ if (window.ShelfNav) {
       state.openSwipeArticleId = null;
       renderFilterChips();
       renderList();
+      syncDetailToShelf();
     }
   });
   // 起動時の一覧はタブの部品より先に描かれているので、件数とタブの絞り込みを反映し直す

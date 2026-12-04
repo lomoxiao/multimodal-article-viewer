@@ -3200,7 +3200,8 @@ body.is-bundle-selecting {
 
 /* 768px 以上は一覧の列の下に置く(幅と位置は shelf-nav.js が列に合わせる) */
 @media (min-width: 768px) {
-  .shelf-nav {
+  .shelf-nav,
+  .bottom-search-bar {
     right: auto;
     border-right: 1px solid var(--line);
   }
