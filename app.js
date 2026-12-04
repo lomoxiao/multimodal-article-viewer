@@ -144,6 +144,7 @@ const els = {
   railToggleButton: document.getElementById("railToggleButton"),
   railGenerationButton: document.getElementById("railGenerationButton"),
   railSettingsButton: document.getElementById("railSettingsButton"),
+  viewerHeader: document.getElementById("viewerHeader"),
   detailSummary: document.getElementById("detailSummary"),
   detailSummaryList: document.getElementById("detailSummaryList"),
   segments:Array.from(document.querySelectorAll(".segment[data-kind]")),
@@ -2440,6 +2441,7 @@ function syncChromeState() {
   document.body.classList.toggle("search-bar-open", state.isSearchOpen && searchAvailable);
   document.body.classList.toggle("generation-panel-open", generationOpen);
   document.body.classList.toggle("detail-context-open", detailOpen);
+  syncViewerHeader();
 }
 
 function openSlidesViewer(article) {
@@ -2963,6 +2965,70 @@ function restoreRailCollapsed() {
   setRailCollapsed(stored === "1", { store: false });
 }
 
+function isViewerContextOpen() {
+  return !els.readerViewer.hidden || !els.slidesViewer.hidden;
+}
+
+// 本文・スライドを開いている間は、PC では一覧を畳んでヘッダーで形式を切り替える(見た目は styles.css)
+function syncViewerHeader() {
+  const open = isViewerContextOpen();
+  document.body.classList.toggle("desktop-viewer-open", open);
+  if (!window.ViewerHeader) return;
+  const article = open ? getSelectedArticle() : null;
+  if (!article) {
+    window.ViewerHeader.render(null);
+    return;
+  }
+  const visible = getFilteredArticles();
+  const index = visible.findIndex((item) => item.articleId === article.articleId);
+  const shelfLabel = els.listTitle.textContent;
+  const context = index >= 0 ? `${shelfLabel} ・ ${index + 1} / ${visible.length}` : shelfLabel;
+  const isTextSource = ["text", "bundle", "research"].includes(article.source.kind);
+  const completed = (type) => article[type].status === "completed" && Boolean(article[type].url);
+  const current = !els.readerViewer.hidden ? "reader" : "slides";
+  const modes = [
+    { id: "overview", label: "概要", enabled: true },
+    { id: "reader", label: "本文", enabled: isTextSource || state.articleSourceExists[article.articleId] === true },
+    { id: "slides", label: "スライド", enabled: completed("slides") },
+    { id: "video", label: "動画", enabled: completed("video") },
+    { id: "manga", label: "漫画", enabled: completed("manga"), externalUrl: article.manga.url }
+  ].map((mode) => ({ ...mode, current: mode.id === current, enabled: mode.enabled || mode.id === current }));
+  window.ViewerHeader.render({
+    context,
+    title: article.title,
+    modes,
+    isRead: readStateOf(article.articleId) === "read"
+  });
+}
+
+function returnToOverview() {
+  if (!els.readerViewer.hidden) closeReaderView();
+  else if (!els.slidesViewer.hidden) returnFromSlidesViewer();
+}
+
+function switchViewerMode(mode) {
+  const article = getSelectedArticle();
+  if (!article) return;
+  if (mode === "overview") {
+    returnToOverview();
+    return;
+  }
+  if (mode === "video") {
+    openVideoViewer(article);
+    return;
+  }
+  if (mode === "reader") {
+    exitViewerFullscreen();
+    document.body.classList.remove("slides-viewer-open");
+    openReaderView(article);
+    return;
+  }
+  if (mode === "slides") {
+    clearReaderQueryParam();
+    openSlidesViewer(article);
+  }
+}
+
 function syncListTitle() {
   if (!window.ShelfNav) return;
   const current = window.ShelfNav.current();
@@ -3407,11 +3473,24 @@ if (window.ArticleBundleSelect) {
 // 深掘りの依頼(部品は research-ask.js)。受信箱の「深掘り」と詳細の「この記事を深掘りする」から開く
 if (window.ResearchAsk) window.ResearchAsk.init({ showStatus: showSaveStatus });
 
+if (window.ViewerHeader) {
+  window.ViewerHeader.init(els.viewerHeader, {
+    onBack: returnToOverview,
+    onMode: switchViewerMode,
+    onToggleRead: () => {
+      const article = getSelectedArticle();
+      if (article) markReadState(article.articleId, readStateOf(article.articleId) === "read" ? null : "read");
+    }
+  });
+}
+
 // 画面下のタブ(部品は shelf-nav.js)。タブを切り替えたら一覧と絞り込みの表示を描き直す
 if (window.ShelfNav) {
   window.ShelfNav.init({
     onChange: () => {
       state.openSwipeArticleId = null;
+      // PC で本文・スライドを開いたままタブを選んだら、一覧に戻してから切り替える
+      if (isDesktopLayout()) returnToOverview();
       syncListTitle();
       renderFilterChips();
       renderList();

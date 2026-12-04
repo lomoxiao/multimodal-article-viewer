@@ -55,9 +55,20 @@ test("Readerは本文HTMLを実行せず、Kobo向け文字サイズで表示す
 test("Readerを閉じるとパーマリンクを解除して記事詳細へ戻る", async ({ page }) => {
   await openReaderFixture(page);
 
-  await page.locator("#readerBackButton").click();
+  // 既定の画面幅(1280px)は PC 版なので、上のヘッダーの「一覧」で戻る
+  await page.locator("#viewerHeader .viewer-header-back").click();
   await expect(page.locator("#readerViewer")).toBeHidden();
   await expect(page.locator("#detailPanel")).toBeVisible();
+  await expect(page).not.toHaveURL(/reader=/);
+});
+
+test("スマホ幅ではReaderの戻るボタンで記事詳細へ戻る", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReaderFixture(page);
+
+  await expect(page.locator("#viewerHeader")).toBeHidden();
+  await page.locator("#readerBackButton").click();
+  await expect(page.locator("#readerViewer")).toBeHidden();
   await expect(page).not.toHaveURL(/reader=/);
 });
 

@@ -152,3 +152,47 @@ test("PC幅の詳細に3行要約を出し、スマホ幅では出さない", as
   const nav = await page.locator("nav.shelf-nav").boundingBox();
   expect(nav.y + nav.height).toBeGreaterThan(800);
 });
+
+test("PC幅でスライドを開くと一覧を畳み、ヘッダーから一覧へ戻れる", async ({ page }) => {
+  await open(page);
+  await page.locator(".destination", { hasText: "Google Slides" }).click();
+  await expect(page.locator("#slidesViewer")).toBeVisible();
+  await expect(page.locator(".library-pane")).toBeHidden();
+  const header = page.locator("#viewerHeader");
+  await expect(header).toBeVisible();
+  await expect(header.locator(".viewer-header-context")).toHaveText("記事一覧 ・ 1 / 2");
+  await expect(header.locator(".viewer-header-title")).toHaveText("スライドを作った記事");
+  await expect(header.locator('[aria-current="page"]')).toHaveText("スライド");
+  // 保存済み本文も動画も無い記事なので、本文・動画は押せない
+  await expect(header.locator('[data-mode="reader"]')).toBeDisabled();
+  await expect(header.locator('[data-mode="video"]')).toBeDisabled();
+  // レールはアイコンだけになるが、保存している開閉の設定は変えない
+  await expect(page.locator("#desktopRail .shelf-nav-label").first()).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("viewer.railCollapsed"))).toBeNull();
+
+  await header.locator(".viewer-header-back").click();
+  await expect(page.locator("#slidesViewer")).toBeHidden();
+  await expect(page.locator("#detailPanel")).toBeVisible();
+  await expect(page.locator(".library-pane")).toBeVisible();
+  await expect(header).toBeHidden();
+});
+
+test("PC幅で本文を開いたままタブを選ぶと、一覧に戻って切り替わる", async ({ page }) => {
+  await open(page, { shelf: "subscription" });
+  await page.locator(".destination", { hasText: "元記事" }).click();
+  await expect(page.locator("#readerViewer")).toBeVisible();
+  const header = page.locator("#viewerHeader");
+  await expect(header.locator('[aria-current="page"]')).toHaveText("本文");
+  await expect(header.locator(".viewer-header-context")).toHaveText("定期購読 ・ 1 / 1");
+
+  await header.locator('[data-mode="overview"]').click();
+  await expect(page.locator("#readerViewer")).toBeHidden();
+  await expect(page.locator("#detailTitle")).toHaveText("今日のまとめ");
+
+  await page.locator(".destination", { hasText: "元記事" }).click();
+  await expect(page.locator("#readerViewer")).toBeVisible();
+  await page.locator('#desktopRail [data-shelf="list"]').click();
+  await expect(page.locator("#readerViewer")).toBeHidden();
+  await expect(page.locator(".library-pane")).toBeVisible();
+  await expect(page.locator("#detailTitle")).toHaveText("スライドを作った記事");
+});
