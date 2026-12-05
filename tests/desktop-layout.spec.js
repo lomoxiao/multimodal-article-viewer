@@ -401,3 +401,37 @@ test("スマホ幅では起動時の自動選択でタブの先頭の行に選�
   await expect(page.locator(".article-row")).toHaveCount(1);
   await expect(page.locator(".article-row.is-selected")).toHaveCount(0);
 });
+
+test.describe("iPad(横向き・幅1180px)", () => {
+  test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
+
+  test("スライドの高さは幅から決まり、下の操作の行に重ならない", async ({ page }) => {
+    await open(page, { width: 1180, height: 820 });
+    await page.locator(".destination", { hasText: "Google Slides" }).click();
+    const slide = await page.locator("#slideFrame").boundingBox();
+    const controls = await page.locator(".slides-head").boundingBox();
+    expect(Math.abs(slide.height - slide.width * 9 / 16)).toBeLessThan(2);
+    expect(slide.y + slide.height).toBeLessThanOrEqual(controls.y + 1);
+  });
+
+  test("全画面はノートを右ではなく下に置き、スライドを大きく出す", async ({ page }) => {
+    await open(page, { width: 1180, height: 820 });
+    await page.locator(".destination", { hasText: "Google Slides" }).click();
+    await page.evaluate(() => enterViewerImmersive({ auto: false, wakeControls: true }));
+    const slide = await page.locator("#slideFrame").boundingBox();
+    const notes = await page.locator(".speaker-notes").boundingBox();
+    expect(notes.y).toBeGreaterThan(slide.y + slide.height - 1);
+    expect(slide.width).toBeGreaterThan(1180 * 0.75);
+    await page.locator("#notesToggleButton").click();
+    const larger = await page.locator("#slideFrame").boundingBox();
+    expect(larger.width).toBeGreaterThan(slide.width);
+  });
+});
+
+test("PC(マウス)の全画面のスライドは高さ600pxまでのまま", async ({ page }) => {
+  await open(page);
+  await page.locator(".destination", { hasText: "Google Slides" }).click();
+  await page.evaluate(() => enterViewerImmersive({ auto: false, wakeControls: true }));
+  const slide = await page.locator("#slideFrame").boundingBox();
+  expect(slide.height).toBeLessThanOrEqual(600.5);
+});

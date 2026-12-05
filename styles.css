@@ -4618,3 +4618,44 @@ body.is-bundle-selecting {
     display: none;
   }
 }
+
+/* iPad(1024px 以上のタッチ端末)だけ。PC の表示は変えない */
+@media (min-width: 1024px) and (hover: none) and (pointer: coarse) {
+  /* Safari では縦横比だけで決めたスライドの高さが行の高さに入らず、下の操作の行に重なったため、幅から高さを直接決める */
+  body.desktop-viewer-open:not(.viewer-immersive) .slide-stage {
+    container-type: inline-size;
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .slide-frame {
+    aspect-ratio: auto;
+    height: calc((100cqw - 152px) * 9 / 16);
+  }
+
+  /* 全画面: 横向きタッチ端末向けの「ノートを右に置く」指定をやめ、スライドを画面いっぱいに近づける */
+  body.viewer-immersive .slides-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 12px 0 72px;
+  }
+
+  body.viewer-immersive .slide-frame {
+    width: min(calc(100vw - 24px), calc((var(--viewer-height, 100vh) - 300px) * 16 / 9));
+    max-height: none;
+  }
+
+  body.viewer-immersive.slides-notes-hidden .slide-frame {
+    width: min(calc(100vw - 24px), calc((var(--viewer-height, 100vh) - 100px) * 16 / 9));
+  }
+
+  body.viewer-immersive .speaker-notes {
+    width: min(calc(100vw - 24px), 1100px);
+    max-height: 180px;
+    padding: 12px 16px;
+  }
+
+  body.viewer-immersive .speaker-notes p {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+}
