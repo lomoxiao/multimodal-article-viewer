@@ -159,6 +159,8 @@ const els = {
   readerTitle: document.getElementById("readerTitle"),
   readerSourceLink: document.getElementById("readerSourceLink"),
   readerBody: document.getElementById("readerBody"),
+  readerCopyButton: document.getElementById("readerCopyButton"),
+  readerCopyStatus: document.getElementById("readerCopyStatus"),
   workspacePane: document.getElementById("workspacePane"),
   emptyWorkspace: document.getElementById("emptyWorkspace"),
   detailPanel: document.getElementById("detailPanel"),
@@ -289,6 +291,7 @@ function wireUiEvents() {
   els.detailHeadlineToggle.addEventListener("click", toggleDetailHeadline);
   els.sheetBackdrop.addEventListener("click", closeMobileWorkspace);
   els.readerBackButton.addEventListener("click", closeReaderView);
+  els.readerCopyButton.addEventListener("click", copyReaderText);
   els.readerBody.addEventListener("scroll", syncReaderTocActive, { passive: true });
   els.sourceChoiceBackdrop.addEventListener("click", () => closeSourceChoiceSheet());
   els.settingsButton.addEventListener("click", openSettings);
@@ -1273,6 +1276,7 @@ function openReaderView(article, options = {}) {
   if (sourceUrl) configureExternalLink(els.readerSourceLink, sourceUrl);
   else els.readerSourceLink.removeAttribute("href");
   if (options.updateUrl !== false) setReaderQueryParam(article.articleId);
+  setReaderCopySource(null);
   renderReaderMessage("保存済み本文を読み込んでいます...");
   loadReaderContent(article);
   syncChromeState();
@@ -1295,13 +1299,14 @@ async function loadReaderContent(article) {
     const snapshot = fixtureSource
       ? { val: () => fixtureSource }
       : await firebase.database().ref(`articleSources/${article.articleId}`).once("value");
-    if (els.readerViewer.hidden) return;
+    if (els.readerViewer.hidden || state.selectedId !== article.articleId) return;
     const value = snapshot.val();
     if (!value || !value.markdown) {
       renderReaderMessage("この記事の保存済み本文はまだありません（次回の生成時に保存されます）");
       return;
     }
     renderReaderMarkdown(value.markdown, value.extractedAt, article);
+    setReaderCopySource({ article, markdown: value.markdown, extractedAt: value.extractedAt });
   } catch (error) {
     renderReaderMessage(
       /permission_denied/i.test(String(error && error.message))
@@ -1309,6 +1314,69 @@ async function loadReaderContent(article) {
         : "保存済み本文を取得できませんでした"
     );
   }
+}
+
+let readerCopySource = null;
+let readerCopyStatusTimer = 0;
+
+function setReaderCopySource(source) {
+  readerCopySource = source;
+  els.readerCopyButton.disabled = !source;
+  resetReaderCopyFeedback();
+}
+
+function resetReaderCopyFeedback() {
+  clearTimeout(readerCopyStatusTimer);
+  els.readerCopyStatus.textContent = "";
+  els.readerCopyButton.textContent = "本文をコピー";
+}
+
+// 質問や使う AI は場面ごとに違うので、指示文は付けずに出どころの 3 行と本文だけを渡す
+function buildReaderCopyText({ article, markdown, extractedAt }) {
+  const lines = [`# ${article.title}`, ""];
+  const sourceUrl = normalizeHttpUrl(article.canonicalUrl || article.originalUrl || "");
+  if (sourceUrl) lines.push(`元記事: ${sourceUrl}`);
+  const saved = extractedAt ? new Date(extractedAt) : null;
+  if (saved && !Number.isNaN(saved.getTime())) {
+    lines.push(`保存日時: ${new Intl.DateTimeFormat("ja-JP", {
+      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"
+    }).format(saved)}`);
+  }
+  if (lines.length > 2) lines.push("");
+  lines.push(String(markdown).trim(), "");
+  return lines.join("\n");
+}
+
+async function writeClipboardText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  const copied = document.execCommand("copy");
+  area.remove();
+  if (!copied) throw new Error("copy failed");
+}
+
+async function copyReaderText() {
+  if (!readerCopySource) return;
+  const text = buildReaderCopyText(readerCopySource);
+  resetReaderCopyFeedback();
+  try {
+    await writeClipboardText(text);
+    els.readerCopyButton.textContent = "コピー済み";
+    els.readerCopyStatus.textContent = `コピーしました（${text.length.toLocaleString("ja-JP")}字）`;
+  } catch {
+    els.readerCopyButton.textContent = "失敗しました";
+    els.readerCopyStatus.textContent = "コピーできませんでした";
+  }
+  readerCopyStatusTimer = setTimeout(resetReaderCopyFeedback, 4000);
 }
 
 function renderReaderMessage(message) {

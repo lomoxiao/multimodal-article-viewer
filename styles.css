@@ -643,7 +643,7 @@ h3 {
 
 .reader-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: 14px 18px;
@@ -668,6 +668,33 @@ h3 {
   color: var(--muted);
   font-size: 12px;
   text-underline-offset: 2px;
+}
+
+.reader-copy-status {
+  margin-left: 10px;
+  color: var(--primary-action);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.reader-copy-button {
+  min-width: 8em;
+}
+
+/* スマホは幅が足りないので、結果はボタンの文字で伝え、文字数の案内は読み上げだけにする */
+@media (max-width: 767px) {
+  .reader-copy-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.reader-copy-button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .reader-body {
@@ -4121,8 +4148,16 @@ body.is-bundle-selecting {
   }
 
   body.desktop-viewer-open .reader-head {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     padding: 10px 24px;
+  }
+
+  body.desktop-viewer-open .reader-copy-button {
+    min-height: 34px;
+    padding: 0 14px;
+    border-radius: 8px;
+    box-shadow: none;
+    font-size: 13px;
   }
 }
 /* 段階5: 形式ごとの PC 画面。ここで足す部品はスマホ・タブレットでは出さない */

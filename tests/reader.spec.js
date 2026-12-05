@@ -114,3 +114,43 @@ test("Readerはhttp/https以外の元記事リンクを表示しない", async (
   await expect(page.locator("#readerSourceLink")).toBeHidden();
   await expect(page.locator(".reader-source")).toHaveCount(0);
 });
+
+test("本文をコピーすると、出どころの3行と本文をそのままクリップボードに入れる", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openReaderFixture(page);
+  const button = page.locator("#readerCopyButton");
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect(page.locator("#readerCopyStatus")).toContainText("コピーしました");
+  // Windows のクリップボードは改行を CRLF にするので LF にそろえてから比べる
+  const copied = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
+  // 保存日時は実行環境のタイムゾーンで表示されるので、形だけを確かめる
+  const [title, blank, source, saved, gap] = copied.split("\n");
+  expect([title, blank, source, gap]).toEqual([`# ${article.title}`, "", `元記事: ${article.canonicalUrl}`, ""]);
+  expect(saved).toMatch(/^保存日時: 2026\/09\/0[56] \d{2}:\d{2}$/);
+  expect(copied).toContain(articleSource.markdown.trim());
+  await expect(page.locator("#readerCopyStatus")).toContainText(`${copied.length.toLocaleString("ja-JP")}字`);
+});
+
+test("保存済み本文が無い記事ではコピーを押せない", async ({ page }) => {
+  await page.addInitScript(({ fixtureArticle }) => {
+    window.MULTIMODAL_VIEWER_TEST_FIXTURE = {
+      isEditor: false,
+      articles: { [fixtureArticle.articleId]: fixtureArticle },
+      articleSources: { [fixtureArticle.articleId]: { markdown: "" } }
+    };
+  }, { fixtureArticle: article });
+  await page.goto(`/?reader=${article.articleId}`);
+  await expect(page.locator(".reader-message")).toContainText("保存済み本文はまだありません");
+  await expect(page.locator("#readerCopyButton")).toBeDisabled();
+});
+
+test("スマホ幅でもコピーのボタンを本文の上に出す", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReaderFixture(page);
+  const button = page.locator("#readerCopyButton");
+  await expect(button).toBeVisible();
+  const head = await page.locator(".reader-head").boundingBox();
+  const box = await button.boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(head.x + head.width);
+});
