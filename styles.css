@@ -3871,8 +3871,9 @@ body.is-bundle-selecting {
     letter-spacing: 0;
   }
 
+  /* 1024px 付近(横向き iPad)は詳細欄が狭いので、2列に入らないときは1列にする */
   .destination-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 12px;
     overflow: visible;
     border-radius: 0;
@@ -4608,5 +4609,12 @@ body.is-bundle-selecting {
     color: var(--ink);
     font: 11px/16px ui-monospace, monospace;
     text-align: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* 3行要約は右の欄に出すので、本文の頭には重ねて出さない */
+  body.desktop-viewer-open .reader-article .reader-summary {
+    display: none;
   }
 }

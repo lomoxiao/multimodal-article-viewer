@@ -69,6 +69,8 @@ test("PC幅の本文は右に要約・目次・別の形式を出す", async ({ 
   const aside = page.locator(".reader-aside");
   await expect(aside).toBeVisible();
   await expect(aside.locator(".reader-aside-summary li")).toHaveCount(3);
+  // 本文の頭の要約は右の欄と重なるので出さない
+  await expect(page.locator(".reader-article .reader-summary")).toBeHidden();
   await expect(aside.locator(".reader-toc-item")).toHaveText(["最初の章"]);
   await expect(aside.locator(".reader-toc-item.is-active")).toHaveCount(1);
   await expect(aside.locator(".reader-format")).toHaveCount(2);
