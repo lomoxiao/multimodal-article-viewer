@@ -498,7 +498,7 @@ function applyArticlesSnapshot(value) {
 
   if (!articles.some((article) => article.articleId === previousSelectedId)) {
     resetDetailEditing();
-    state.selectedId = getFilteredArticles()[0]?.articleId || null;
+    state.selectedId = defaultSelectionCandidates()[0]?.articleId || null;
   }
 
   renderList();
@@ -869,7 +869,14 @@ function selectArticle(articleId, options = {}) {
 
 function getSelectedArticle() {
   const activeArticles = articles.filter((article) => !state.pendingDeletedIds.has(article.articleId));
-  return activeArticles.find((article) => article.articleId === state.selectedId) || getFilteredArticles()[0];
+  return activeArticles.find((article) => article.articleId === state.selectedId) ||
+    (isTabletLayout() ? getFilteredArticles()[0] : activeArticles[0]);
+}
+
+// 768px 以上は詳細が常に見えているので、開いているタブの記事から選ぶ。
+// スマホは詳細が隠れているため、一覧の選択表示を変えないよう全記事の先頭のままにする
+function defaultSelectionCandidates() {
+  return isTabletLayout() ? getFilteredArticles() : articles;
 }
 
 // 768px 以上は詳細が常に見えているので、タブを切り替えたら詳細もそのタブの記事にそろえる。

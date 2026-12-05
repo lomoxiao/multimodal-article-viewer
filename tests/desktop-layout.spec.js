@@ -395,3 +395,9 @@ test("PC幅のキーボード: 音声バーを開いているとき Space で再
   await page.keyboard.press(" ");
   expect(await page.evaluate(() => window.__media)).toEqual(["pause", "play"]);
 });
+
+test("スマホ幅では起動時の自動選択でタブの先頭の行に選択表示を付けない", async ({ page }) => {
+  await open(page, { shelf: "inbox", width: 390, height: 844 });
+  await expect(page.locator(".article-row")).toHaveCount(1);
+  await expect(page.locator(".article-row.is-selected")).toHaveCount(0);
+});
