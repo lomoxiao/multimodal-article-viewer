@@ -412,6 +412,9 @@ test.describe("iPad(横向き・幅1180px)", () => {
     const controls = await page.locator(".slides-head").boundingBox();
     expect(Math.abs(slide.height - slide.width * 9 / 16)).toBeLessThan(2);
     expect(slide.y + slide.height).toBeLessThanOrEqual(controls.y + 1);
+    // Safari 実機は縦横比から出した高さを行の高さに入れないので、縦横比に頼らず高さを直接指定する
+    const sizing = await page.locator("#slideFrame").evaluate((el) => getComputedStyle(el).aspectRatio);
+    expect(sizing).toBe("auto");
   });
 
   test("全画面はノートを右ではなく下に置き、スライドを大きく出す", async ({ page }) => {

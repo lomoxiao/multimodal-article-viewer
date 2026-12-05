@@ -4621,6 +4621,18 @@ body.is-bundle-selecting {
 
 /* iPad(1024px 以上のタッチ端末)だけ。PC の表示は変えない */
 @media (min-width: 1024px) and (hover: none) and (pointer: coarse) {
+  /* 通常表示: iPad の Safari 実機では縦横比から出した高さがスライドの行の高さに入らず、
+     下の操作行に重なる。高さを画面幅から直接決める(156px はページ一覧、152px は左右の送りボタン) */
+  body.desktop-viewer-open:not(.viewer-immersive) .slide-stage {
+    height: calc((min(100vw - var(--rail-w) - 156px, 1032px) - 152px) * 9 / 16 + 24px);
+  }
+
+  body.desktop-viewer-open:not(.viewer-immersive) .slide-frame {
+    width: calc(min(100vw - var(--rail-w) - 156px, 1032px) - 152px);
+    height: calc((min(100vw - var(--rail-w) - 156px, 1032px) - 152px) * 9 / 16);
+    aspect-ratio: auto;
+  }
+
   /* 全画面: 横向きタッチ端末向けの「ノートを右に置く」指定をやめ、スライドを画面いっぱいに近づける */
   body.viewer-immersive .slides-layout {
     grid-template-columns: minmax(0, 1fr);
