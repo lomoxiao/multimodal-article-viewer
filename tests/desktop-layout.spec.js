@@ -424,10 +424,24 @@ test.describe("iPad(横向き・幅1180px)", () => {
     const slide = await page.locator("#slideFrame").boundingBox();
     const notes = await page.locator(".speaker-notes").boundingBox();
     expect(notes.y).toBeGreaterThan(slide.y + slide.height - 1);
-    expect(slide.width).toBeGreaterThan(1180 * 0.75);
+    const stage = await page.locator(".slide-stage").boundingBox();
+    expect(slide.width).toBeGreaterThan(1180 * 0.90);
+    expect(Math.abs(slide.width - Math.min(stage.width, stage.height * 16 / 9))).toBeLessThan(2);
+    expect(Math.abs(slide.height - slide.width * 9 / 16)).toBeLessThan(2);
+
+    await page.locator("#speakerNoteContent").evaluate((element) => {
+      element.textContent = "長いスピーカーノートの本文です。".repeat(200);
+    });
+    const withLongNotes = await page.locator("#slideFrame").boundingBox();
+    const longNotes = await page.locator(".speaker-notes").boundingBox();
+    expect(longNotes.y).toBeGreaterThanOrEqual(withLongNotes.y + withLongNotes.height - 1);
+    expect(withLongNotes.width).toBeLessThan(slide.width);
+    expect(await page.locator(".speaker-notes").evaluate(
+      (element) => element.scrollHeight > element.clientHeight
+    )).toBe(true);
     await page.locator("#notesToggleButton").click();
     const larger = await page.locator("#slideFrame").boundingBox();
-    expect(larger.width).toBeGreaterThan(slide.width);
+    expect(larger.width).toBeGreaterThan(withLongNotes.width);
   });
 });
 

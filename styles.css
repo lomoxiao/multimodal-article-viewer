@@ -4696,3 +4696,33 @@ body.is-bundle-selecting {
     line-height: 1.7;
   }
 }
+
+
+/* 横向きの全画面では、ノート行を除いたステージ内に16:9で収める */
+@media (min-width: 1024px) and (hover: none) and (pointer: coarse) and (orientation: landscape) {
+  @supports (width: 1cqh) and (container-type: size) {
+    body.viewer-immersive .slides-viewer {
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    body.viewer-immersive .slides-layout {
+      padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+      padding-top: max(12px, env(safe-area-inset-top, 0px));
+      padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    }
+
+    body.viewer-immersive .slide-stage {
+      container-type: size;
+    }
+
+    body.viewer-immersive .slide-frame,
+    body.viewer-immersive.slides-notes-hidden .slide-frame {
+      width: min(100cqw, calc(100cqh * 16 / 9));
+      height: min(100cqh, calc(100cqw * 9 / 16));
+    }
+
+    body.viewer-immersive .speaker-notes {
+      width: min(100%, 1100px);
+    }
+  }
+}
